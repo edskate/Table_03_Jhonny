@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Tabela de Ensaios</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f1f1f1;
+  padding:20px;
+}
+
+h2{text-align:center;}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:#fff;
+}
+
+th,td{
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+  font-size:14px;
+}
+
+th{
+  background:#222;
+  color:#fff;
+}
+
+input, select{
+  width:100%;
+  padding:4px;
+  box-sizing:border-box;
+}
+
+button{
+  padding:8px 12px;
+  margin:6px 0;
+  cursor:pointer;
+}
+
+#resumo{
+  margin-top:15px;
+  padding:10px;
+  background:#fff;
+  border:2px solid #333;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📋 Controle de Ensaios</h2>
+
+<button onclick="adicionarLinha()">➕ Novo Ensaio</button>
+
+<table>
+<thead>
+<tr>
+  <th>Data</th>
+  <th>Início</th>
+  <th>Fim</th>
+  <th>Tempo (h)</th>
+  <th>ID Ensaio</th>
+  <th>Processo</th>
+  <th>Valor Pago (R$)</th>
+  <th>Ação</th>
+</tr>
+</thead>
+<tbody id="tabela"></tbody>
+</table>
+
+<div id="resumo"></div>
+
+<script>
+const storageKey = "tabela_ensaios";
+const tbody = document.getElementById("tabela");
+const resumo = document.getElementById("resumo");
+
+let dados = JSON.parse(localStorage.getItem(storageKey)) || [];
+
+function salvar(){
+  localStorage.setItem(storageKey, JSON.stringify(dados));
+  atualizarResumo();
+}
+
+function calcularTempo(inicio, fim){
+  if(!inicio || !fim) return 0;
+  const [hi, mi] = inicio.split(":").map(Number);
+  const [hf, mf] = fim.split(":").map(Number);
+  return ((hf*60+mf)-(hi*60+mi))/60;
+}
+
+function atualizarResumo(){
+  let totalHoras = 0;
+  let totalValor = 0;
+
+  dados.forEach(d=>{
+    totalHoras += Number(d.tempo || 0);
+    totalValor += Number(d.valor || 0);
+  });
+
+  resumo.innerHTML = `
+    <strong>📊 RESUMO</strong><br>
+    ⏱️ Total de Horas: <b>${totalHoras.toFixed(2)}</b><br>
+    💰 Total Pago: <b>R$ ${totalValor.toFixed(2)}</b>
+  `;
+}
+
+function render(){
+  tbody.innerHTML = "";
+
+  dados.forEach((d,i)=>{
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td><input type="date" value="${d.data||""}" onchange="dados[${i}].data=this.value; salvar()"></td>
+      <td><input type="time" value="${d.inicio||""}" onchange="dados[${i}].inicio=this.value; atualizarLinha(${i})"></td>
+      <td><input type="time" value="${d.fim||""}" onchange="dados[${i}].fim=this.value; atualizarLinha(${i})"></td>
+      <td>${d.tempo || 0}</td>
+      <td><input type="text" value="${d.id||""}" onchange="dados[${i}].id=this.value; salvar()"></td>
+      <td>
+        <select onchange="dados[${i}].processo=this.value; salvar()">
+          <option value="">-- selecione --</option>
+          <option value="Coreografia 1" ${d.processo=="Coreografia 1"?"selected":""}>Coreografia 1</option>
+          <option value="Coreografia 2" ${d.processo=="Coreografia 2"?"selected":""}>Coreografia 2</option>
+        </select>
+      </td>
+      <td><input type="number" step="0.01" value="${d.valor||""}" onchange="dados[${i}].valor=this.value; salvar()"></td>
+      <td><button onclick="remover(${i})">🗑️</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  atualizarResumo();
+}
+
+function atualizarLinha(i){
+  const t = calcularTempo(dados[i].inicio, dados[i].fim);
+  dados[i].tempo = t > 0 ? t.toFixed(2) : 0;
+  salvar();
+  render();
+}
+
+function adicionarLinha(){
+  dados.push({
+    data:"",
+    inicio:"",
+    fim:"",
+    tempo:0,
+    id:"",
+    processo:"",
+    valor:""
+  });
+  salvar();
+  render();
+}
+
+function remover(i){
+  if(confirm("Remover este ensaio?")){
+    dados.splice(i,1);
+    salvar();
+    render();
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
